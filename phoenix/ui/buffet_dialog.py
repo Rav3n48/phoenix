@@ -6,16 +6,16 @@ from PyQt5.QtWidgets import (
     QLineEdit, QComboBox, QDialog, QListWidget
 )
 
-from helper import (
-    BuffetItem, get_string, config_manager,
-    format_price_input, show_message
-)
+from ..core import config_manager
+from ..core.i18n import is_right_to_left
+from ..core.pricing import BuffetItem, format_price_input
+from .message import show_message
 
 
 class BuffetDialog(QDialog):
     def __init__(self, main_window, buffet_items):
         super().__init__(main_window)
-        self.setWindowTitle(get_string("buffet"))
+        self.setWindowTitle(self.tr("Buffet"))
 
         self.buffet_items = buffet_items
 
@@ -31,17 +31,17 @@ class BuffetDialog(QDialog):
         row4 = QHBoxLayout()
         row5 = QHBoxLayout()
 
-        self.lbl_name = QLabel(f"{get_string('item_name')}:")
+        self.lbl_name = QLabel(self.tr("Item Name") + ":")
 
-        self.lbl_price = QLabel(f"{get_string('item_price')}:")
+        self.lbl_price = QLabel(self.tr("Item Price") + ":")
 
-        self.lbl_quantity = QLabel(f"{get_string('item_quantity')}:")
+        self.lbl_quantity = QLabel(self.tr("Item Quantity") + ":")
 
         self.input_name = QLineEdit()
-        self.input_name.setPlaceholderText(get_string('item_name'))
+        self.input_name.setPlaceholderText(self.tr("Item Name"))
 
         self.input_price = QLineEdit()
-        self.input_price.setPlaceholderText(get_string('item_price'))
+        self.input_price.setPlaceholderText(self.tr("Item Price"))
         self.input_price.setValidator(QIntValidator())
         self.input_price.textEdited.connect(lambda: self.input_price.setText(
             format_price_input(self.input_price.text())))
@@ -50,23 +50,19 @@ class BuffetDialog(QDialog):
         self.spin_quantity.setRange(1, 100)
 
         self.combo_default = QComboBox()
-        buffet_items = config_manager.get("BUFFET_DEFAULT_ITEMS")
-        if buffet_items:
-            self.combo_default.addItems(
-                [get_string('default_item')] + [f"{item['name']}: {item['price']}" for item in buffet_items])
-        else:
-            self.combo_default.addItems(
-                [get_string('default_item')])
-        self.combo_default.setCurrentText(get_string('default_item'))
-        self.combo_default.currentTextChanged.connect(self.set_default_item)
+        self.combo_default.addItem(self.tr("Default Item"), None)
+        for item in config_manager.get("BUFFET_DEFAULT_ITEMS") or []:
+            self.combo_default.addItem(f"{item['name']}: {item['price']}", item)
+        self.combo_default.setCurrentIndex(0)
+        self.combo_default.currentIndexChanged.connect(self.set_default_item)
 
-        self.btn_add_item = QPushButton(get_string('add'))
+        self.btn_add_item = QPushButton(self.tr("Add"))
         self.btn_add_item.clicked.connect(self.add_buffet_item)
 
-        self.btn_cancel = QPushButton(get_string('cancel'))
+        self.btn_cancel = QPushButton(self.tr("Cancel"))
         self.btn_cancel.clicked.connect(lambda: self.close())
 
-        if config_manager.get("LANGUAGE") == "farsi":
+        if is_right_to_left(config_manager.get("LANGUAGE")):
             row1.addWidget(self.input_name, alignment=Qt.AlignLeft)
             row1.addWidget(self.lbl_name, alignment=Qt.AlignRight)
 
@@ -112,18 +108,18 @@ class BuffetDialog(QDialog):
         price = self.input_price.text()
         quantity = self.spin_quantity.value()
         if name.strip() == "" or price == "":
-            show_message(get_string('add_buffet_item_error'))
+            show_message(self.tr("Name or price is not entered."))
         else:
             item = BuffetItem(name, price, quantity)
             self.buffet_items.append(item)
-            show_message(get_string('added'))
+            show_message(self.tr("Added"))
             self.close()
 
     def set_default_item(self):
-        if self.combo_default.currentText() != get_string('default_item'):
-            item_data = self.combo_default.currentText().strip().split(":")
-            self.input_name.setText(item_data[0])
-            self.input_price.setText(item_data[1])
+        item_data = self.combo_default.currentData()
+        if item_data is not None:
+            self.input_name.setText(item_data["name"])
+            self.input_price.setText(item_data["price"])
         else:
             self.input_name.setText(None)
             self.input_price.setText(None)
@@ -132,7 +128,7 @@ class BuffetDialog(QDialog):
 class BuffetDefaultDialog(QDialog):
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.setWindowTitle(get_string("default_item"))
+        self.setWindowTitle(self.tr("Default Item"))
 
         self.init_ui()
 
@@ -144,26 +140,26 @@ class BuffetDefaultDialog(QDialog):
         row2 = QHBoxLayout()
         row3 = QHBoxLayout()
 
-        self.lbl_name = QLabel(f"{get_string('item_name')}:")
+        self.lbl_name = QLabel(self.tr("Item Name") + ":")
 
-        self.lbl_price = QLabel(f"{get_string('item_price')}:")
+        self.lbl_price = QLabel(self.tr("Item Price") + ":")
 
         self.input_name = QLineEdit()
-        self.input_name.setPlaceholderText(get_string('item_name'))
+        self.input_name.setPlaceholderText(self.tr("Item Name"))
 
         self.input_price = QLineEdit()
-        self.input_price.setPlaceholderText(get_string('item_price'))
+        self.input_price.setPlaceholderText(self.tr("Item Price"))
         self.input_price.setValidator(QIntValidator())
         self.input_price.textEdited.connect(lambda: self.input_price.setText(
             format_price_input(self.input_price.text())))
 
-        self.btn_add_item = QPushButton(get_string('add'))
+        self.btn_add_item = QPushButton(self.tr("Add"))
         self.btn_add_item.clicked.connect(self.add_buffet_item)
 
-        self.btn_cancel = QPushButton(get_string('cancel'))
+        self.btn_cancel = QPushButton(self.tr("Cancel"))
         self.btn_cancel.clicked.connect(lambda: self.close())
 
-        if config_manager.get("LANGUAGE") == "farsi":
+        if is_right_to_left(config_manager.get("LANGUAGE")):
             row1.addWidget(self.input_name, alignment=Qt.AlignLeft)
             row1.addWidget(self.lbl_name, alignment=Qt.AlignRight)
 
@@ -194,20 +190,20 @@ class BuffetDefaultDialog(QDialog):
         name = self.input_name.text()
         price = self.input_price.text()
         if name.strip() == "" or price == "":
-            show_message(get_string('add_buffet_item_error'))
+            show_message(self.tr("Name or price is not entered."))
         else:
             item = BuffetItem(name, price, 1)
             items = config_manager.get("BUFFET_DEFAULT_ITEMS", [])
             items.append(item.to_dict())
             config_manager.set("BUFFET_DEFAULT_ITEMS", items)
-            show_message(get_string('added'))
+            show_message(self.tr("Added"))
             self.close()
 
 
 class BuffetDefaultItemsList(QDialog):
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.setWindowTitle(get_string("default_item"))
+        self.setWindowTitle(self.tr("Default Item"))
 
         self.init_ui()
 
@@ -218,10 +214,10 @@ class BuffetDefaultItemsList(QDialog):
 
         self.list_widget = QListWidget()
 
-        self.btn_add_new = QPushButton(get_string('add_new_item'))
+        self.btn_add_new = QPushButton(self.tr("Add New Item"))
         self.btn_add_new.clicked.connect(self.add_new_item)
 
-        self.btn_cancel = QPushButton(get_string('cancel'))
+        self.btn_cancel = QPushButton(self.tr("Cancel"))
         self.btn_cancel.clicked.connect(lambda: self.close())
 
         row.addWidget(self.btn_cancel)
@@ -242,9 +238,9 @@ class BuffetDefaultItemsList(QDialog):
                 layout.setContentsMargins(5, 2, 5, 2)
 
                 label = QLabel(
-                    f"{item_text['name']}: {item_text['price']} {get_string('currency')}")
+                    f"{item_text['name']}: {item_text['price']} " + self.tr("Tomans"))
 
-                delete_btn = QPushButton(get_string('remove'))
+                delete_btn = QPushButton(self.tr("Remove"))
                 delete_btn.setStyleSheet(
                     "background-color: #e34747; border-radius: 15px; font-weight: bold; font-size: 12pt; padding: 6px")
 
